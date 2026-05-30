@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>payment@gateway:~$</title>
+<style>
+  :root {
+    --bg: #000800;
+    --panel: #020a02;
+    --green: #00ff41;
+    --dim: #00a32a;
+    --darkgreen: #003b00;
+    --gray: #1a3a1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'Courier New', Consolas, Monaco, monospace;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  /* ---- Split layout shell ---- */
+  .shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    background: rgba(2, 10, 2, 0.92);
+    border: 1px solid var(--dim);
+    border-radius: 8px;
+    box-shadow: 0 0 50px rgba(0,255,65,0.15), 0 20px 60px rgba(0,0,0,0.8);
+    overflow: hidden;
+    min-height: 460px;
+  }
+
+  /* ---- Left matrix panel ---- */
+  .matrix-pane {
+    position: relative;
+    flex: 0 0 38%;
+    min-width: 0;
+    border-right: 1px solid var(--darkgreen);
+    background: #000400;
+    overflow: hidden;
+  }
+  #matrix {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0.55;
+  }
+  .matrix-pane .badge {
+    position: absolute;
+    left: 0; right: 0; bottom: 16px;
+    text-align: center;
+    color: var(--dim);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(0,255,65,0.5);
+    pointer-events: none;
+  }
+
+  /* ---- Right content panel ---- */
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .titlebar {
+    background: #001400;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--darkgreen);
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot.red { background: #ff5f56; }
+  .dot.yellow { background: #ffbd2e; }
+  .dot.green { background: #27c93f; }
+  .titlebar .title { color: var(--dim); font-size: 13px; margin-left: 8px; }
+
+  .body { padding: 24px; line-height: 1.7; font-size: 14px; flex: 1 1 auto; }
+  .prompt { color: var(--green); }
+  .prompt .user { color: var(--green); text-shadow: 0 0 6px rgba(0,255,65,0.6); }
+  .comment { color: var(--dim); }
+  .output { color: var(--green); margin: 4px 0 16px; }
+  .ascii {
+    color: var(--dim);
+    font-size: 11px;
+    white-space: pre;
+    line-height: 1.2;
+    margin-bottom: 18px;
+    overflow-x: auto;
+    text-shadow: 0 0 8px rgba(0,255,65,0.4);
+  }
+  .cursor {
+    display: inline-block;
+    width: 9px; height: 16px;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: blink 1s steps(2) infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink { 0%,50% { opacity: 1; } 50.01%,100% { opacity: 0; } }
+
+  /* ---- Login screen ---- */
+  .login-field { margin: 14px 0; }
+  .login-field label {
+    display: block;
+    color: var(--dim);
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .login-field .inwrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--darkgreen);
+    border-radius: 4px;
+    padding: 8px 10px;
+    background: #000600;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .login-field .inwrap:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 14px rgba(0,255,65,0.25);
+  }
+  .login-field .ps { color: var(--green); margin-right: 8px; }
+  .login-field input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--green);
+    font-family: inherit;
+    font-size: 14px;
+    text-shadow: 0 0 6px rgba(0,255,65,0.5);
+  }
+  .err {
+    color: #ff6b6b;
+    font-size: 12px;
+    min-height: 16px;
+    margin-top: 4px;
+    text-shadow: 0 0 6px rgba(255,107,107,0.5);
+  }
+  .btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 12px 28px;
+    background: transparent;
+    color: var(--green);
+    border: 1px solid var(--green);
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(0,255,65,0.6);
+  }
+  .btn:hover {
+    background: var(--green);
+    color: var(--bg);
+    box-shadow: 0 0 25px rgba(0,255,65,0.7);
+    text-shadow: none;
+  }
+  .pay-btn { display: inline-block; margin-top: 14px; }
+  .footer {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--darkgreen);
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .footer a { color: var(--green); text-decoration: none; }
+  .hidden { display: none; }
+
+  @media (max-width: 720px) {
+    .matrix-pane { flex-basis: 0; display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left: matrix rain -->
+    <div class="matrix-pane">
+      <canvas id="matrix"></canvas>
+      <div class="badge">SECURE&nbsp;NODE</div>
+    </div>
+
+    <!-- Right: terminal -->
+    <div class="content">
+      <div class="titlebar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="title">payment@gateway: ~</span>
+      </div>
+      <div class="body">
+        <div class="ascii">  ____                                  _
+ |  _ \ __ _ _   _ _ __ ___   ___ _ __ | |_
+ | |_) / _` | | | | '_ ` _ \ / _ \ '_ \| __|
+ |  __/ (_| | |_| | | | | | |  __/ | | | |_
+ |_|   \__,_|\__, |_| |_| |_|\___|_| |_|\__|
+             |___/   secure checkout via PayPal</div>
+
+        <!-- LOGIN SCREEN -->
+        <div id="login">
+          <div class="prompt"><span class="user">root@gateway</span>:~$ <span id="loginType"></span><span class="cursor" id="loginCursor"></span></div>
+          <div id="loginForm" class="hidden">
+            <div class="login-field">
+              <label>username</label>
+              <div class="inwrap"><span class="ps">&gt;</span><input id="user" type="text" autocomplete="off" placeholder="enter user"></div>
+            </div>
+            <div class="login-field">
+              <label>access key</label>
+              <div class="inwrap"><span class="ps">&gt;</span><input id="pass" type="password" autocomplete="off" placeholder="••••••••"></div>
+            </div>
+            <div class="err" id="err"></div>
+            <button class="btn" id="loginBtn">[ AUTHENTICATE ]</button>
+            <div class="footer">
+              Demo gate &mdash; runs entirely in your browser. Do not use this screen to collect anyone's
+              PayPal login; PayPal handles that on its own site.
+            </div>
+          </div>
+        </div>
+
+        <!-- PAYMENT TERMINAL (revealed after login) -->
+        <div id="term" class="hidden"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---- Matrix falling-code background (left pane) ---- */
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+const pane = document.querySelector('.matrix-pane');
+function resize() { canvas.width = pane.clientWidth; canvas.height = pane.clientHeight; }
+resize();
+window.addEventListener('resize', () => { resize(); columns = Math.floor(canvas.width / fontSize); drops = Array(columns).fill(1); });
+const chars = '\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b30123456789ABCDEF$#@%&'.split('');
+const fontSize = 14;
+let columns = Math.floor(canvas.width / fontSize);
+let drops = Array(columns).fill(1);
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(0, 8, 0, 0.08)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff41';
+  ctx.font = fontSize + 'px monospace';
+  for (let i = 0; i < drops.length; i++) {
+    const text = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+setInterval(drawMatrix, 50);
+
+/* ---- Login: typed prompt, then form ---- */
+const loginTypeEl = document.getElementById('loginType');
+const loginCursor = document.getElementById('loginCursor');
+const loginForm = document.getElementById('loginForm');
+const loginCmd = './login --secure';
+(function typeLogin(i) {
+  if (i < loginCmd.length) {
+    loginTypeEl.textContent += loginCmd.charAt(i);
+    setTimeout(() => typeLogin(i + 1), 55 + Math.random() * 50);
+  } else {
+    loginCursor.remove();
+    setTimeout(() => loginForm.classList.remove('hidden'), 250);
+  }
+})(0);
+
+/* Front-end-only gate. Any non-empty user + key unlocks the checkout view.
+   This does not authenticate against any server and sends nothing anywhere. */
+const errEl = document.getElementById('err');
+document.getElementById('loginBtn').addEventListener('click', tryLogin);
+document.getElementById('pass').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('pass').focus(); });
+
+const VALID_USER = 'kali';
+const VALID_KEY  = 'Kali@5585';
+function tryLogin() {
+  const u = document.getElementById('user').value.trim();
+  const p = document.getElementById('pass').value;
+  if (!u || !p) {
+    errEl.textContent = '! access denied: both fields required';
+    return;
+  }
+  if (u !== VALID_USER || p !== VALID_KEY) {
+    errEl.textContent = '! access denied: invalid credentials';
+    return;
+  }
+  errEl.textContent = '';
+  document.getElementById('login').classList.add('hidden');
+  const term = document.getElementById('term');
+  term.classList.remove('hidden');
+  runLine();
+}
+
+/* ---- Typing animation for the payment session ---- */
+const PAYPAL_URL = "https://www.paypal.com/ncp/payment/79GHZFAHNVP56";
+const script = [
+  { type: 'cmd', text: 'whoami' },
+  { type: 'out', html: 'authorized payee' },
+  { type: 'cmd', text: 'cat payment_info.txt' },
+  { type: 'out', html:
+      '# Status .......... <span style="color:#00ff41">READY</span><br>' +
+      '# Processor ....... PayPal (hosted)<br>' +
+      '# Encryption ...... TLS / handled by PayPal<br>' +
+      '<span class="comment"># All payment details are entered on PayPal\'s own secure page.</span>' },
+  { type: 'cmd', text: './pay --now' },
+  { type: 'out', html:
+      'launching secure session...<br>' +
+      '<a class="btn pay-btn" href="' + PAYPAL_URL + '" target="_blank" rel="noopener noreferrer">[ PROCEED TO PAYPAL ]</a>' +
+      '<div class="footer">You will be redirected to <a href="' + PAYPAL_URL + '" target="_blank" rel="noopener noreferrer">paypal.com</a> to complete payment securely.<br>' +
+      'Payment is processed entirely by PayPal &mdash; this page never sees your card or login details.</div>' }
+];
+
+let lineIdx = 0;
+function runLine() {
+  const term = document.getElementById('term');
+  if (lineIdx >= script.length) return;
+  const item = script[lineIdx];
+  if (item.type === 'cmd') {
+    const line = document.createElement('div');
+    line.className = 'prompt';
+    line.innerHTML = '<span class="prompt"><span class="user">root@gateway</span>:~$ </span>';
+    const cmdSpan = document.createElement('span');
+    line.appendChild(cmdSpan);
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    line.appendChild(cursor);
+    term.appendChild(line);
+    let i = 0;
+    (function typeChar() {
+      if (i < item.text.length) {
+        cmdSpan.textContent += item.text.charAt(i);
+        i++;
+        setTimeout(typeChar, 55 + Math.random() * 50);
+      } else {
+        cursor.remove();
+        lineIdx++;
+        setTimeout(runLine, 250);
+      }
+    })();
+  } else {
+    const out = document.createElement('div');
+    out.className = 'output';
+    out.innerHTML = item.html;
+    term.appendChild(out);
+    lineIdx++;
+    setTimeout(runLine, 400);
+  }
+}
+</script>
+</body>
+</html>
